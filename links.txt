@@ -1,0 +1,51 @@
+ "http://172.18.1.171:8080/geoserver/gwc/service/tms/1.0.0/abdul_sattar:Snow Avalanche@EPSG:900913@pbf/{z}/{x}/{y}.pbf",
+ "http://172.18.1.171:8080/geoserver/gwc/service/tms/1.0.0/abdul_sattar:areas@EPSG:900913@pbf/{z}/{x}/{y}.pbf",
+ "http://172.18.1.171:8080/geoserver/gwc/service/tms/1.0.0/abdul_sattar:sites1@EPSG:900913@pbf/{z}/{x}/{y}.pbf",
+
+
+
+
+
+
+
+
+map.loadImage('https://i.ibb.co/PGSpZVR/broker.png', (error, image) => {
+  if (error) throw error;
+  if (!map.hasImage('custom-icon')) {
+      map.addImage('custom-icon', image);
+  }
+
+  map.addSource('shp', {
+      type: 'geojson',
+      data: 'http://172.18.1.171:8080/geoserver/GCC/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=GCC%3Ashp&maxFeatures=50&outputFormat=application%2Fjson'
+      // tiles: ['http://172.18.1.171:8080/geoserver/gwc/service/tms/1.0.0/GCC:shp@EPSG:900913@pbf/{z}/{x}/{y}.pbf'],
+  });
+
+  map.addLayer({
+      id: 'shp',
+      type: 'symbol',
+      source: 'shp',
+      // 'source-layer': 'shp',
+      layout: {
+        visibility: 'none',
+          'icon-image': 'custom-icon',
+          'icon-size':0.08,
+          'icon-allow-overlap': true
+          
+        
+      },
+
+  });
+
+  map.on('click', 'shp', (e) => {
+      if (!e.features || e.features.length === 0) return;
+      const coordinates = e.features[0].geometry.coordinates.slice();
+      const location = e.features[0].properties.Location;
+      const donor = e.features[0].properties.Donor;
+
+
+      new mapboxgl.Popup()
+          .setLngLat(coordinates)
+          .setHTML(`<strong>Location:</strong> ${location}<br><strong>Donor:</strong> ${donor}`)
+          .addTo(map);
+  });

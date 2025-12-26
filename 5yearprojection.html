@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heat Index Projections</title>
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.9.1/mapbox-gl.js"></script>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.9.1/mapbox-gl.css" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        .map-container {
+    position: relative;
+    width: 100%;
+    height: 80vh;
+}
+
+#map1 {
+    width: 98.5%;
+    height: 98%;
+    border-radius: 7px;
+    top: 3px;
+    left: 3px;
+    border: 1px solid orange;
+}
+        .map-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .time-controls {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .month-controls {
+            display: flex;
+            align-items: center;
+            margin: 0 15px;
+        }
+
+        .year-controls {
+            display: flex;
+            margin-top: 5px;
+        }
+
+        button {
+            background: #4264fb;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            margin: 0 2px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #2a52f5;
+        }
+
+        button.active {
+            background: #1a3aad;
+            font-weight: bold;
+        }
+
+        #map1-current-display {
+            margin: 0 10px;
+            font-weight: bold;
+            min-width: 100px;
+            text-align: center;
+        }
+
+
+        .legend {
+            position: absolute;
+            bottom: 100px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1;
+        }
+
+        .legend-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .legend-scale {
+            display: flex;
+            margin-bottom: 5px;
+        }
+
+        .legend-color {
+            height: 20px;
+            width: 20px;
+            margin-right: 5px;
+        }
+
+        .legend-label {
+            font-size: 12px;
+        }
+
+        #top-tag2 {
+            background: linear-gradient(90deg, #800020, #E34234, #80461B);
+            color: white;
+            text-align: center;
+            padding: 10px 20px;
+            position: fixed;
+            top: 1vh;
+            left: 32vw;
+            z-index: 10;
+            font-size: 1rem;
+            border-top-left-radius: 0vw !important;
+            border-top-right-radius: 2vw !important;
+            border-BOTTOM-left-radius: 2vw !important;
+            border-bottom-right-radius: 0vw !important;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transition: left 0.3s ease, transform 0.3s ease;
+            outline: solid 1px black;
+            z-index: 1000;
+        }
+
+        #top-tag2:hover {
+            background: linear-gradient(90deg, #FF6347, #FF4500, #FFD700);
+            /* Subtle color shift */
+            transform: scale(1.05);
+            /* Slight scale on hover for interactivity */
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.3);
+            /* Increase shadow on hover */
+        }
+
+        #top-tag2:active {
+            transform: scale(0.97);
+            /* Slight "pressing down" effect */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            /* Reduced shadow on active state */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="map-container">
+        <div id="top-tag2"><b>
+                5 year projection
+            </b>
+        </div>
+        <div id="map1"></div>
+
+        <div class="map-controls">
+            <div class="time-controls">
+                <button id="map1-play-pause">Play</button>
+                <div class="month-controls">
+                    <button id="map1-prev-month">◀</button>
+                    <div id="map1-current-display">apr 2026</div>
+                    <button id="map1-next-month">▶</button>
+                </div>
+            </div>
+            <div class="year-controls">
+                <button class="year-btn active" data-year-index="0">2026</button>
+                <button class="year-btn" data-year-index="1">2027</button>
+                <button class="year-btn" data-year-index="2">2028</button>
+                <button class="year-btn" data-year-index="3">2029</button>
+                <button class="year-btn" data-year-index="4">2030</button>
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-title">Heat Index</div>
+            <div class="legend-scale">
+                <div class="legend-color" style="background-color: #2b83ba;"></div>
+                <div class="legend-color" style="background-color: #80bfab;"></div>
+                <div class="legend-color" style="background-color: #c7e8ad;"></div>
+                <div class="legend-color" style="background-color: #ffffbf;"></div>
+                <div class="legend-color" style="background-color: #fdc980;"></div>
+                <div class="legend-color" style="background-color: #f07c4a;"></div>
+                <div class="legend-color" style="background-color: #d7191c;"></div>
+            </div>
+            <div class="legend-scale">
+                <div class="legend-label">Low</div>
+                <div class="legend-label" style="margin-left: 30px;">Medium</div>
+                <div class="legend-label" style="margin-left: 30px;">High</div>
+                <div class="legend-label" style="margin-left: 30px;">Extreme</div>
+            </div>                          
+        </div>
+    </div>
+
+    <script>
+        // Your JavaScript code here
+        // Mapbox access token
+        // Mapbox access token
+        mapboxgl.accessToken = 'pk.eyJ1IjoiemVlc2hhbjEwIiwiYSI6ImNtMXN0YXVhbTBhYnIybHNhOHRheHRwOWoifQ.vgmSlaE3lAnZPy59Ni7SkQ';
+
+        // Initialize both maps
+        const map1 = new mapboxgl.Map({
+            container: 'map1',
+            style: 'mapbox://styles/mapbox/streets-v9',
+            center: [70, 30],
+            zoom: 4.5
+        }); 
+
+        // Configuration variables for map1
+        const geoserverURL = "http://172.18.1.145:8080/geoserver/Heatwave/wms";
+        const months3 = ["apr", "may", "june"];
+        const years = [2026, 2027, 2028, 2029, 2030];
+
+        // Track existing layers to remove
+        let existingHeatLayers = [];
+        let currentYearIndex = 0;
+        let currentMonthIndex = 0;
+        let autoPlayInterval = null;
+        let isMap1Playing = false;
+
+        // Function to add heat layer to the map
+        function addHeatLayer(month, year) {
+            const layerId = `heat_index_${month}_${year}`;
+
+            // Don't add if already exists
+            if (map1.getSource(layerId)) return;
+
+            try {
+                map1.addSource(layerId, {
+                    type: 'raster',
+                    tiles: [
+                        `${geoserverURL}?service=WMS&version=1.1.1&request=GetMap&layers=Heatwave:${layerId}&styles=&bbox={bbox-epsg-3857}&width=256&height=256&srs=EPSG:3857&format=image/png&transparent=true`
+                    ],
+                    tileSize: 256
+                });
+
+                map1.addLayer({
+                    id: layerId,
+                    type: 'raster',
+                    source: layerId,
+                    layout: { visibility: 'none' },
+                    paint: { 'raster-opacity': 0.8 }
+                });
+
+                existingHeatLayers.push(layerId);
+            } catch (error) {
+                console.error(`Error adding layer ${layerId}:`, error);
+            }
+        }
+
+        // Update year selection buttons
+        function updateYearSelection() {
+            document.querySelectorAll('.year-btn').forEach((btn, index) => {
+                btn.classList.toggle('active', index === currentYearIndex);
+            });
+        }
+
+        // Show the current layer and hide all others
+        function showCurrentLayer() {
+            // Hide all layers first
+            existingHeatLayers.forEach(layerId => {
+                if (map1.getLayer(layerId)) {
+                    map1.setLayoutProperty(layerId, 'visibility', 'none');
+                }
+            });
+
+            // Show current layer
+            const month = months3[currentMonthIndex];
+            const year = years[currentYearIndex];
+            const layerId = `heat_index_${month}_${year}`;
+
+            if (map1.getLayer(layerId)) {
+                map1.setLayoutProperty(layerId, 'visibility', 'visible');
+                document.getElementById('map1-current-display').textContent = `${month} ${year}`;
+            } else {
+                console.warn(`Layer ${layerId} not found`);
+            }
+        }
+
+        // Navigation functions
+        function showPreviousMonth() {
+            currentMonthIndex = (currentMonthIndex - 1 + months3.length) % months3.length;
+            showCurrentLayer();
+        }
+
+        function showNextMonth() {
+            currentMonthIndex = (currentMonthIndex + 1) % months3.length;
+
+            // If we're back to April, move to next year
+            if (currentMonthIndex === 0) {
+                currentYearIndex = (currentYearIndex + 1) % years.length;
+                updateYearSelection();
+            }
+
+            showCurrentLayer();
+        }
+
+        // Play/pause functionality
+        function toggleMap1Play() {
+            const playPauseBtn = document.getElementById('map1-play-pause');
+
+            if (isMap1Playing) {
+                clearInterval(autoPlayInterval);
+                playPauseBtn.textContent = 'Play';
+                isMap1Playing = false;
+            } else {
+                playPauseBtn.textContent = 'Pause';
+                isMap1Playing = true;
+                autoPlayInterval = setInterval(() => {
+                    showNextMonth();
+                }, 2000); // 2 seconds interval
+            }
+        }
+
+        // Initialize all projection layers
+        function initializeProjectionLayers() {
+            // Clear any existing layers
+            existingHeatLayers.forEach(layerId => {
+                try {
+                    if (map1.getLayer(layerId)) map1.removeLayer(layerId);
+                    if (map1.getSource(layerId)) map1.removeSource(layerId);
+                } catch (error) {
+                    console.error(`Error removing ${layerId}:`, error);
+                }
+            });
+            existingHeatLayers = [];
+
+            // Add all layers for 2026-2030
+            months3.forEach(month => {
+                years.forEach(year => {
+                    addHeatLayer(month, year);
+                });
+            });
+
+            // Set up event listeners for map1 controls
+            document.getElementById('map1-prev-month').addEventListener('click', showPreviousMonth);
+            document.getElementById('map1-next-month').addEventListener('click', showNextMonth);
+            document.getElementById('map1-play-pause').addEventListener('click', toggleMap1Play);
+
+            document.querySelectorAll('.year-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    currentYearIndex = parseInt(this.dataset.yearIndex);
+                    updateYearSelection();
+                    showCurrentLayer();
+                });
+            });
+
+            // Show initial layer
+            showCurrentLayer();
+        }
+
+        // Initialize when map1 loads
+        map1.on("load", function () {
+            initializeProjectionLayers();
+
+            // Hide map1 slider initially (Map1 is shown first)
+            document.getElementById('map1-slider').style.display = 'none';
+        });
+    </script>
+</body>
+
+</html>

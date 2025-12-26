@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Current Heat Wave Conditions</title>
+    <link href='https://api.mapbox.com/mapbox-gl-js/v2.9.1/mapbox-gl.css' rel='stylesheet' />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+
+            overflow: hidden;
+            border-radius: 10px;
+
+            box-sizing: border-box;
+            border-radius: 10px;
+            /* Adjust the radius as needed */
+            overflow: hidden;
+            /* Prevents content from overflowing the border-radius */
+            border: 2px solid orange;
+            /* Default border color */
+        }
+
+
+        @keyframes blink-border {
+            0% {
+                border-color: #FF8C00;
+                /* Dark blue color */
+            }
+
+            50% {
+                border-color: #F0F8FF;
+                /* Snowy white */
+            }
+
+            100% {
+                border-color: #FF8C00;
+                /* Dark blue color */
+            }
+        }
+
+        #map3 {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+
+        }
+
+        /* Controls container style */
+        .controls {
+            position: absolute;
+            top: 88vh;
+            left: 4px;
+            background: #0c0d19ab;
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            gap: 3px;
+            align-items: center;
+            height: 11vh;
+            width: 98vw;
+            border: 1px solid floralwhite;
+        }
+
+        /* Play button style */
+        #play-button {
+            padding: 3px 9px;
+            font-size: 16px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            bottom: 2vh;
+            position: relative;
+        }
+
+        /* Play button hover effect */
+        #play-button:hover {
+            background-color: #0056b3;
+        }
+
+        /* Slider style */
+        #month-slider {
+            width: 83vw;
+            position: absolute;
+            left: 14vw;
+            bottom: 7vh;
+        }
+
+        #slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 48px;
+            font-size: 14px;
+            color: #e9ecef;
+            gap: 51px;
+            right: 0vw;
+            position: relative;
+            bottom: 3vh;
+        }
+
+
+
+        /* -------------------------------------------------------------------------------------------------------------------------------------------------------------- */
+        #Rh-legend {
+            position: relative;
+            z-index: 2;
+            bottom: 4vh;
+            height: 3vh;
+            width: 96vw;
+            left: 5px;
+        }
+
+        #top-tag3 {
+            background: linear-gradient(90deg, #800020, #E34234, #80461B);
+            color: white;
+            text-align: center;
+            padding: 10px 20px;
+            position: fixed;
+            top: 1vh;
+            right: 24vw;
+            z-index: 10;
+            font-size: 1rem;
+            border-top-left-radius: 0vw !important;
+            border-top-right-radius: 2vw !important;
+            border-BOTTOM-left-radius: 2vw !important;
+            border-bottom-right-radius: 0vw !important;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transition: left 0.3s ease, transform 0.3s ease;
+            outline: solid 1px black;
+        }
+
+        #top-tag3:hover {
+            background: linear-gradient(90deg, #FF6347, #FF4500, #FFD700);
+            /* Subtle hover color shift */
+            transform: scale(1.05);
+            /* Slight scale-up on hover */
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.3);
+            /* Deeper shadow for emphasis */
+        }
+
+        #top-tag3:active {
+            transform: scale(0.97);
+            /* Slight "press down" effect */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            /* Reduced shadow for active state */
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div id="top-tag3">
+        <b>
+            Relative Humidity Projection
+        </b>
+    </div>
+    <div id="map3"></div>
+    <div class="controls">
+        <button id="play-button">Play</button>
+        <input type="range" id="month-slider" min="0" max="5" value="0">
+        <div id="slider-labels"></div>
+        <div id="heat-index-layers" style="display: none;"></div>
+    </div>
+    <img src="Data/Rh-legend.png" id="Rh-legend" alt="">
+    </div>
+    <script src="script\control.js"></script>
+    <script src="script/common.js"></script>
+    <script>
+        mapboxgl.accessToken = 'pk.eyJ1Ijoic2FyaW0yNDAiLCJhIjoiY2xxbnZhbGNtMWNtZzJrcDl2amk5bndjbiJ9.K-VQe8qVvIij9URoQR0WaA';
+        const map3 = new mapboxgl.Map({
+            container: 'map3',
+            style: 'mapbox://styles/mapbox/outdoors-v12',
+            center: [70, 30],
+            zoom: 4,
+        });
+
+        // ----------------------------------------------------------------------GeoServer URL and month configuration----------------------------------------------------------------
+        const months = ["20250101", "20250201", "20250301", "20250401", "20250501", "20250601"];
+        const monthNames = ["Jan25", "Feb25", "Mar25", "Apr25", "May25", "Jun25"];
+        const geoServerProdURL = 'http://172.18.7.21:8080/geoserver';
+
+
+        // ----------------------------------------------Function to create slider layers dynamically---------------------------------------------------------------------------
+        const neoc_proj_relhumidity_global = Array.from({ length: 6 }, (_, index) => {
+            const id = `neoc_proj_relhumidity_global_${months[index]}`;
+            return {
+                source: {
+                    id,
+                    type: "raster",
+                    tiles: [
+                        `${geoServerProdURL}/neoc_projections/wms?service=WMS&version=1.3.0&request=GetMap&layers=neoc_projections:${id}&bbox={bbox-epsg-3857}&width=767&height=768&srs=EPSG:3857&transparent=true&styles=&format=image/png`,
+                    ],
+                },
+                layers: [
+                    {
+                        id,
+                        type: "raster",
+                        source: id,
+                        paint: {
+                            "raster-opacity": index === 0 ? 1 : 0,
+                            "raster-opacity-transition": { duration: 500 },
+                        },
+                        layout: { visibility: "visible" },
+                    },
+                ],
+                date: monthNames[index],
+            };
+        });
+
+        // -------------------------------------------------------------------------------------Add layers to map on load-------------------------------------------------------------------
+        map3.on('load', () => {
+            // Add animation layers first (they will be at the bottom)
+            neoc_proj_relhumidity_global.forEach((config) => {
+                const { source, layers } = config;
+                map3.addSource(source.id, {
+                    type: source.type,
+                    tiles: source.tiles,
+                    tileSize: 256,
+                });
+
+                layers.forEach((layer) => {
+                    map3.addLayer(layer);
+                });
+            });
+
+            // Add boundary layers last (they will be on top)
+            map3.addSource('nat-boundary', {
+                type: 'geojson',
+                data: 'http://172.18.1.4:8080/geoserver/abdul_sattar/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=abdul_sattar%3ANational_Boundary&outputFormat=application%2Fjson',
+            });
+
+            map3.addLayer({
+                id: 'National_Boundary-layer',
+                type: 'line',
+                source: 'nat-boundary',
+                paint: {
+                    'line-color': '#FF0000',
+                    'line-width': 2,
+                }
+            });
+
+            map3.addSource('dist-boundary', {
+                type: 'geojson',
+                data: 'http://172.18.1.4:8080/geoserver/abdul_sattar/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=abdul_sattar%3ADistrict_Boundary&outputFormat=application%2Fjson',
+            });
+
+            map3.addLayer({
+                id: 'District_Boundary-layer',
+                type: 'line',
+                source: 'dist-boundary',
+                paint: {
+                    'line-color': 'black',
+                    'line-width': 1,
+                }
+            });
+
+            // Populate the slider dynamically
+            const slider = document.getElementById('month-slider');
+            slider.max = months.length - 1;
+
+            // Add labels for the slider with spacing
+            const sliderLabelsContainer = document.getElementById('slider-labels');
+            sliderLabelsContainer.innerHTML = "";
+            monthNames.forEach((month) => {
+                const label = document.createElement('span');
+                label.textContent = month;
+                label.classList.add('slider-label');
+                sliderLabelsContainer.appendChild(label);
+            });
+
+            // Handle slider input event
+            slider.addEventListener('input', (e) => {
+                const currentLayerIndex = parseInt(e.target.value, 10);
+                neoc_proj_relhumidity_global.forEach((config, index) => {
+                    const layerId = config.source.id;
+                    map3.setPaintProperty(
+                        layerId,
+                        'raster-opacity',
+                        index === currentLayerIndex ? 1 : 0
+                    );
+                });
+            });
+
+            // Play button functionality
+            const playButton = document.getElementById('play-button');
+            let interval;
+
+            playButton.addEventListener('click', () => {
+                if (playButton.textContent === 'Play') {
+                    playButton.textContent = 'Pause';
+                    let currentLayerIndex = parseInt(slider.value, 10);
+                    interval = setInterval(() => {
+                        currentLayerIndex = (currentLayerIndex + 1) % months.length;
+                        slider.value = currentLayerIndex;
+                        neoc_proj_relhumidity_global.forEach((config, index) => {
+                            const layerId = config.source.id;
+                            map3.setPaintProperty(
+                                layerId,
+                                'raster-opacity',
+                                index === currentLayerIndex ? 1 : 0
+                            );
+                        });
+                    }, 1000);
+                } else {
+                    playButton.textContent = 'Play';
+                    clearInterval(interval);
+                }
+            });
+        });
+
+    </script>
+</body>
+
+</html>
